@@ -185,85 +185,89 @@ string leerLinea() {
     return linea;
 }
 
+// Pide un numero entero entre minimo y maximo y NO sale hasta que
+// el usuario escriba algo valido (la variable "valido" controla el bucle).
+// Las validaciones van en una cadena if / else if: apenas una falla,
+// se muestra su error y las demas no se revisan.
 int leerEntero(string mensaje, int minimo, int maximo) {
-    while (true) {
+    int valor = 0;
+    bool valido = false;
+
+    while (!valido) {
         cout << mensaje;
         string texto = leerLinea();
 
-        // 1) dato vacio
-        if (texto.empty()) {
-            mostrarError("No puedes dejar el dato vacio.");
-            continue;
-        }
-
-        // 2) todos los caracteres tienen que ser digitos
+        // reviso si todos los caracteres son digitos
         bool soloDigitos = true;
         for (int i = 0; i < (int)texto.length(); i++) {
             if (texto[i] < '0' || texto[i] > '9') {
                 soloDigitos = false;
             }
         }
-        if (!soloDigitos) {
-            mostrarError("Ingresa solo numeros enteros positivos (sin letras, espacios ni signos).");
-            continue;
-        }
-
-        // 3) si tiene demasiados digitos ya esta fuera de rango
-        if (texto.length() > 6) {
-            cout << ROJO << "  [ERROR] Ingresa un numero entre " << minimo
-                << " y " << maximo << "." << RESET << "\n";
-            continue;
-        }
-
-        // 4) convierto el texto a numero
-        int valor = 0;
-        for (int i = 0; i < (int)texto.length(); i++) {
-            valor = valor * 10 + (texto[i] - '0');
-        }
-
-        // 5) rango
-        if (valor < minimo || valor > maximo) {
-            cout << ROJO << "  [ERROR] Ingresa un numero entre " << minimo
-                << " y " << maximo << "." << RESET << "\n";
-            continue;
-        }
-
-        return valor; // paso todas las validaciones
-    }
-}
-
-string leerNombre(string mensaje) {
-    while (true) {
-        cout << mensaje;
-        string texto = leerLinea();
 
         if (texto.empty()) {
-            mostrarError("No puedes dejar el nombre vacio.");
-            continue;
-        }
+            // 1) dato vacio
+            mostrarError("No puedes dejar el dato vacio.");
+        } else if (!soloDigitos) {
+            // 2) hay algo que no es un digito
+            mostrarError("Ingresa solo numeros enteros positivos (sin letras, espacios ni signos).");
+        } else if (texto.length() > 6) {
+            // 3) demasiados digitos: ya esta fuera de rango
+            //    (ademas evita que el numero desborde un int)
+            cout << ROJO << "  [ERROR] Ingresa un numero entre " << minimo
+                << " y " << maximo << "." << RESET << "\n";
+        } else {
+            // 4) convierto el texto a numero (digito por digito)
+            valor = 0;
+            for (int i = 0; i < (int)texto.length(); i++) {
+                valor = valor * 10 + (texto[i] - '0');
+            }
 
-        // tiene que ser una sola palabra
+            // 5) rango
+            if (valor < minimo || valor > maximo) {
+                cout << ROJO << "  [ERROR] Ingresa un numero entre " << minimo
+                    << " y " << maximo << "." << RESET << "\n";
+            } else {
+                valido = true;   // paso todas las validaciones
+            }
+        }
+    }
+    return valor;
+}
+
+// Pide un nombre: una sola palabra, de NOMBRE_MIN a NOMBRE_MAX caracteres.
+// Misma idea que leerEntero: bucle con bandera + cadena de if / else if.
+string leerNombre(string mensaje) {
+    string texto = "";
+    bool valido = false;
+
+    while (!valido) {
+        cout << mensaje;
+        texto = leerLinea();
+
+        // reviso si tiene espacios o tabuladores (tiene que ser una sola palabra)
         bool tieneEspacios = false;
         for (int i = 0; i < (int)texto.length(); i++) {
             if (texto[i] == ' ' || texto[i] == '\t') {
                 tieneEspacios = true;
             }
         }
-        if (tieneEspacios) {
-            mostrarError("El nombre debe ser una sola palabra, sin espacios.");
-            continue;
-        }
-
         int largo = (int)texto.length();
-        if (largo < NOMBRE_MIN || largo > NOMBRE_MAX) {
+
+        if (texto.empty()) {
+            mostrarError("No puedes dejar el nombre vacio.");
+        } else if (tieneEspacios) {
+            mostrarError("El nombre debe ser una sola palabra, sin espacios.");
+        } else if (largo < NOMBRE_MIN || largo > NOMBRE_MAX) {
             cout << ROJO << "  [ERROR] El nombre debe tener entre " << NOMBRE_MIN
                 << " y " << NOMBRE_MAX << " caracteres." << RESET << "\n";
-            continue;
+        } else {
+            valido = true;
         }
-
-        return texto;
     }
+    return texto;
 }
+
 // Revisa si un codigo ya fue cargado en las primeras "cargados" posiciones.
 bool existeCodigo(const int codigos[], int cargados, int codigo) {
     for (int i = 0; i < cargados; i++) {
@@ -331,7 +335,6 @@ void ordenarBurbuja(int codigos[], string nombres[], int stocks[], int cantidad,
             int izq = codigos[j];            
             int der = codigos[j + 1];
 
-            // pantalla de la comparacion
             if (pasoAPaso) {
                 encabezado("ORDENAMIENTO - BURBUJA MEJORADO");
                 cout << "Metodo: Burbuja mejorado   |   Pasada numero " << pasada << "\n\n";
@@ -472,9 +475,7 @@ int buscarBinaria(const int codigos[], const string nombres[], const int stocks[
     return -1;
 }
 
-// ============================================================
 //  RESUMEN FINAL
-// ============================================================
 void mostrarResumenFinal(int compOrd, int swapOrd, int busquedas, int encontradas,
                         int totalSec, int totalBin) {
     encabezado("RESUMEN FINAL");
@@ -504,7 +505,7 @@ int main() {
     string nombres[MAX_PRODUCTOS];
     int stocks[MAX_PRODUCTOS];
 
-    // ---------- 1) CARGA ----------
+    // 1) CARGA
     encabezado("INVENTARIO DEL KIOSCO");
     int cantidad = leerEntero("Cantidad de productos a cargar (5 a 15): ",
                             MIN_PRODUCTOS, MAX_PRODUCTOS);
@@ -519,7 +520,7 @@ int main() {
     mostrarTabla(codigos, nombres, stocks, cantidad);
     pausarSimple();
 
-    // ---------- 2) ORDENAMIENTO ----------
+    // 2) ORDENAMIENTO
     int compOrd = 0;      // comparaciones del ordenamiento
     int swapOrd = 0;      // intercambios del ordenamiento
     bool pasoAPaso = true;
@@ -538,7 +539,7 @@ int main() {
         << "   |   Total de intercambios: " << swapOrd << RESET << "\n";
     pausarSimple();
 
-    // ---------- 3) MENU DE CONSULTAS ----------
+    // 3) MENU DE CONSULTAS
     int busquedas = 0;     // cuantas busquedas se hicieron (por codigo y por nombre)
     int encontradas = 0;   // cuantas encontraron el dato
     int totalSec = 0;      // comparaciones acumuladas de la secuencial (por codigo)
@@ -554,7 +555,7 @@ int main() {
         opcion = leerEntero("Elegi una opcion (1 a 4): ", 1, 4);
 
         if (opcion == 1) {
-            // ----- BUSCAR POR CODIGO: secuencial y binaria -----
+            // BUSCAR POR CODIGO: secuencial y binaria
             encabezado("BUSCAR POR CODIGO");
             int buscado = leerEntero("Codigo a buscar (1000 a 9999): ", CODIGO_MIN, CODIGO_MAX);
 
@@ -591,7 +592,7 @@ int main() {
             pausarSimple();
 
         } else if (opcion == 2) {
-            // ----- BUSCAR POR NOMBRE: solo secuencial -----
+            // BUSCAR POR NOMBRE: solo secuencial
             encabezado("BUSCAR POR NOMBRE");
             string buscado = leerNombre("Nombre a buscar: ");
 
@@ -612,7 +613,7 @@ int main() {
             pausarSimple();
 
         } else if (opcion == 3) {
-            // ----- LISTADO ORDENADO -----
+            // LISTADO ORDENADO
             encabezado("LISTADO ORDENADO");
             mostrarTabla(codigos, nombres, stocks, cantidad);
             pausarSimple();
@@ -620,7 +621,7 @@ int main() {
         // si opcion == 4, el while termina solo
     }
 
-    // ---------- 4) RESUMEN FINAL ----------
+    // 4) RESUMEN FINAL
     mostrarResumenFinal(compOrd, swapOrd, busquedas, encontradas, totalSec, totalBin);
 
     return 0;
